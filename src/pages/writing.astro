@@ -42,7 +42,7 @@ const years = Object.keys(byYear).sort((a, b) => Number(b) - Number(a));
               <div class="year-label">{year}</div>
               <div class="year-posts">
                 {byYear[year].map((post) => (
-                  <a href={`/writing/${post.slug}`} class="post-row">
+                  <a href={`/writing/${post.id}`} class="post-row">
                     <span class="post-row-date">{formatDate(post.data.date)}</span>
                     <span class="post-row-title">{post.data.title}</span>
                     {post.data.tag && <span class="post-row-tag">{post.data.tag}</span>}
