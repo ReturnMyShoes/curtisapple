@@ -1,0 +1,205 @@
+---
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  date: Date;
+  tag?: string;
+  excerpt?: string;
+}
+
+const { title, date, tag, excerpt } = Astro.props;
+
+function formatDate(d: Date) {
+  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+---
+
+<Base title={title} description={excerpt ?? `${title} — Curtis Apple`}>
+  <article class="post-page">
+    <div class="post-inner">
+      <header class="post-header">
+        <div class="post-meta">
+          <span class="post-date">{formatDate(date)}</span>
+          {tag && <span class="post-tag">{tag}</span>}
+        </div>
+        <h1 class="post-title">{title}</h1>
+        {excerpt && <p class="post-excerpt">{excerpt}</p>}
+        <div class="post-rule"></div>
+      </header>
+
+      <div class="post-body prose">
+        <slot />
+      </div>
+
+      <footer class="post-footer">
+        <a href="/writing" class="back-link">← Back to writing</a>
+      </footer>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .post-page { padding: 5rem 2rem 4rem; }
+
+  .post-inner {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .post-header { margin-bottom: 3rem; }
+
+  .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .post-date {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  .post-tag {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-dim);
+    border: 1px solid var(--accent-dim);
+    padding: 0.15em 0.5em;
+  }
+
+  .post-title {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1.1;
+    margin-bottom: 1.2rem;
+  }
+
+  .post-excerpt {
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    font-style: italic;
+    line-height: 1.65;
+    max-width: 520px;
+  }
+
+  .post-rule {
+    width: 48px;
+    height: 1px;
+    background: var(--accent);
+    margin-top: 2rem;
+  }
+
+  /* Prose styles */
+  .prose {
+    font-size: 1.1rem;
+    line-height: 1.85;
+    color: var(--text-muted);
+  }
+
+  .prose :global(h2) {
+    font-size: 1.7rem;
+    font-weight: 300;
+    color: var(--text);
+    margin: 3rem 0 1rem;
+  }
+
+  .prose :global(h3) {
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--text);
+    margin: 2.5rem 0 0.75rem;
+  }
+
+  .prose :global(p) {
+    margin-bottom: 1.6em;
+  }
+
+  .prose :global(a) {
+    color: var(--accent);
+    border-bottom: 1px solid var(--accent-dim);
+    transition: border-color 0.2s;
+  }
+
+  .prose :global(a:hover) {
+    border-color: var(--accent);
+  }
+
+  .prose :global(blockquote) {
+    border-left: 2px solid var(--accent);
+    margin: 2.5rem 0;
+    padding: 0.5rem 0 0.5rem 2rem;
+    font-style: italic;
+    color: var(--text);
+  }
+
+  .prose :global(hr) {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 3rem 0;
+  }
+
+  .prose :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0.1em 0.4em;
+    border-radius: 2px;
+  }
+
+  .prose :global(pre) {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    overflow-x: auto;
+    margin: 2rem 0;
+  }
+
+  .prose :global(pre code) {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin: 0 0 1.6em 1.5rem;
+  }
+
+  .prose :global(li) {
+    margin-bottom: 0.4em;
+  }
+
+  /* footer */
+  .post-footer {
+    margin-top: 5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .back-link {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    transition: color 0.2s;
+  }
+
+  .back-link:hover { color: var(--accent); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
