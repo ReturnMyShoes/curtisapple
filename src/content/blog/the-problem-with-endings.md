@@ -1,6 +1,6 @@
 ---
 title: The Problem with Endings
-date: 2025-08-04
+date: 2026-03-13
 tag: Fiction
 excerpt: Every story is a negotiation with its ending. The question is never whether to end, only where — and where is a moral choice.
 ---

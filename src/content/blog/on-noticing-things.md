@@ -1,6 +1,6 @@
 ---
 title: On Noticing Things
-date: 2025-11-12
+date: 2026-03-13
 tag: Essay
 excerpt: There is a particular quality of attention that precedes writing. A kind of soft readiness, an openness to being struck.
 ---
