@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — Note Not Found</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0e0c;
+      --paper: #1a1814;
+      --ink: #e8e0d0;
+      --ink-dim: #7a7268;
+      --ink-faint: #2e2b26;
+      --accent: #c4a882;
+      --accent-dim: #6b5a42;
+      --red: #c0614a;
+      --green: #5a8a5a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Geist Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.4;
+    }
+
+    /* Floating orphaned notes in background */
+    .ghost-notes {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ghost-note {
+      position: absolute;
+      font-family: 'Geist Mono', monospace;
+      font-size: 10px;
+      color: var(--ink-faint);
+      line-height: 1.6;
+      max-width: 180px;
+      opacity: 0;
+      animation: drift linear infinite;
+    }
+
+    @keyframes drift {
+      0%   { opacity: 0; transform: translateY(0px) rotate(var(--r)); }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-60px) rotate(var(--r)); }
+    }
+
+    .ghost-note:nth-child(1)  { left: 5%;  top: 15%; --r: -3deg;  animation-duration: 18s; animation-delay: 0s; }
+    .ghost-note:nth-child(2)  { left: 80%; top: 10%; --r: 2deg;   animation-duration: 22s; animation-delay: 3s; }
+    .ghost-note:nth-child(3)  { left: 70%; top: 60%; --r: -5deg;  animation-duration: 16s; animation-delay: 7s; }
+    .ghost-note:nth-child(4)  { left: 10%; top: 70%; --r: 4deg;   animation-duration: 20s; animation-delay: 2s; }
+    .ghost-note:nth-child(5)  { left: 45%; top: 80%; --r: -2deg;  animation-duration: 25s; animation-delay: 5s; }
+    .ghost-note:nth-child(6)  { left: 88%; top: 40%; --r: 6deg;   animation-duration: 19s; animation-delay: 9s; }
+
+    /* Main card */
+    .card {
+      position: relative;
+      z-index: 10;
+      background: var(--paper);
+      border: 1px solid var(--ink-faint);
+      padding: 48px 56px;
+      max-width: 560px;
+      width: 90%;
+      box-shadow:
+        0 0 0 1px #ffffff04,
+        4px 4px 0 var(--ink-faint),
+        8px 8px 40px rgba(0,0,0,0.6);
+      animation: appear 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Top bar — like an Obsidian note header */
+    .note-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--ink-faint);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .dot-red   { background: var(--red); }
+    .dot-amber { background: #c0944a; }
+    .dot-green { background: var(--green); }
+
+    .note-title {
+      margin-left: 8px;
+      font-size: 11px;
+      color: var(--ink-dim);
+      letter-spacing: 0.08em;
+    }
+
+    /* 404 heading */
+    .error-code {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(80px, 18vw, 120px);
+      line-height: 1;
+      color: var(--accent);
+      letter-spacing: -4px;
+      margin-bottom: 4px;
+      animation: appear 0.6s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .tag-line {
+      font-size: 11px;
+      color: var(--ink-dim);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: appear 0.6s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    /* The "note" body */
+    .note-body {
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--ink-dim);
+      margin-bottom: 32px;
+      animation: appear 0.6s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .note-body .highlight {
+      color: var(--ink);
+      font-style: italic;
+      font-family: 'Instrument Serif', serif;
+      font-size: 15px;
+    }
+
+    /* Metadata block */
+    .meta {
+      background: var(--bg);
+      border: 1px solid var(--ink-faint);
+      padding: 14px 18px;
+      font-size: 11px;
+      line-height: 2;
+      margin-bottom: 32px;
+      animation: appear 0.6s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .meta-key { color: var(--accent-dim); min-width: 80px; }
+    .meta-val { color: var(--ink-dim); }
+    .meta-val.err { color: var(--red); }
+
+    /* Back link */
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: 0.06em;
+      transition: gap 0.2s ease, color 0.2s ease;
+      animation: appear 0.6s 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .back-link:hover {
+      color: var(--ink);
+      gap: 14px;
+    }
+
+    .back-link .arrow {
+      font-size: 16px;
+      transition: transform 0.2s ease;
+    }
+
+    .back-link:hover .arrow {
+      transform: translateX(-4px);
+    }
+
+    /* Corner decoration */
+    .corner {
+      position: absolute;
+      top: -1px;
+      right: -1px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 28px 28px 0;
+      border-color: transparent var(--bg) transparent transparent;
+    }
+    .corner::after {
+      content: '';
+      position: absolute;
+      top: 1px;
+      right: -28px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 27px 27px 0;
+      border-color: transparent var(--accent-dim) transparent transparent;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Drifting orphaned notes -->
+  <div class="ghost-notes">
+    <div class="ghost-note">[[untitled-note-47]]<br>tags: #inbox<br>status: orphan<br>links: none<br>— last seen: unknown</div>
+    <div class="ghost-note">## TODO<br>- [ ] find this page<br>- [ ] add backlinks<br>- [ ] ???</div>
+    <div class="ghost-note">from: postfix<br>to: /dev/null<br>status: unrouted<br>MX: ???</div>
+    <div class="ghost-note">error: ENOENT<br>no such file<br>stack trace lost<br>container: gone</div>
+    <div class="ghost-note">[[daily-note]]<br>visited a page<br>it was not there<br>moved on eventually</div>
+    <div class="ghost-note">pct enter 404<br>bash: no container<br>$ _</div>
+  </div>
+
+  <div class="card">
+    <div class="corner"></div>
+
+    <div class="note-bar">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-amber"></div>
+      <div class="dot dot-green"></div>
+      <span class="note-title">curtisapple.com / [[404]] — orphaned note</span>
+    </div>
+
+    <div class="error-code">404</div>
+    <div class="tag-line">note not found · no backlinks · no path home</div>
+
+    <div class="note-body">
+      You've wandered into a part of the garden that
+      <span class="highlight">doesn't exist yet.</span>
+      This note was never written, the container was never spun up,
+      or maybe it got lost somewhere between Proxmox and production.
+    </div>
+
+    <div class="meta">
+      <div class="meta-row"><span class="meta-key">status</span><span class="meta-val err">🌵 dead link</span></div>
+      <div class="meta-row"><span class="meta-key">tags</span><span class="meta-val">#orphan #inbox #404</span></div>
+      <div class="meta-row"><span class="meta-key">backlinks</span><span class="meta-val">0</span></div>
+      <div class="meta-row"><span class="meta-key">container</span><span class="meta-val err">STOPPED</span></div>
+    </div>
+
+    <a href="/" class="back-link">
+      <span class="arrow">←</span> back to the garden
+    </a>
+  </div>
+
+</body>
+</html>
