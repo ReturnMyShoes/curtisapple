@@ -1,5 +1,5 @@
 ---
-title: May Update
+title: Starting New Site
 date: 2026-03-13
 tag: Essay
 excerpt: Useing my Domain Name curtisapple.com

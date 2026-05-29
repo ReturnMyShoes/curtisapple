@@ -1,5 +1,5 @@
 ---
-title: Starting New Site
+title: Mau Update
 date: 2026-05-29
 tag: Essay
 excerpt: Just an update
