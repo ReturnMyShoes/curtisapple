@@ -5,8 +5,4 @@ tag: Essay
 excerpt: Just an update
 ---
 
-Information goess here
-
----
-
-
+Information goess here.
