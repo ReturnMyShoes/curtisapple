@@ -1,0 +1,383 @@
+---
+export const prerender = false;
+import Base from '../layouts/Base.astro';
+import { getEntries, insertEntry } from '../lib/db';
+
+let formError = '';
+let submitted = false;
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  const name    = (data.get('name')    as string ?? '').trim();
+  const message = (data.get('message') as string ?? '').trim();
+  const website = (data.get('website') as string ?? '').trim();
+
+  if (!name || !message) {
+    formError = 'Name and message are required.';
+  } else if (name.length > 100) {
+    formError = 'Name must be under 100 characters.';
+  } else if (message.length > 600) {
+    formError = 'Message must be under 600 characters.';
+  } else {
+    insertEntry(name, message, website || undefined);
+    return Astro.redirect('/guestbook?thanks=1');
+  }
+}
+
+const thanks = Astro.url.searchParams.get('thanks') === '1';
+const entries = getEntries();
+
+function formatDate(iso: string) {
+  return new Date(iso + 'Z').toLocaleDateString('en-US', {
+    year: 'numeric', month: 'long', day: 'numeric',
+  });
+}
+---
+
+<Base title="Guestbook" description="Leave a note for Curtis Apple.">
+  <div class="gb-page">
+    <div class="gb-inner">
+
+      <header class="gb-header">
+        <div class="eyebrow">
+          <span class="eyebrow-line"></span>
+          <span class="eyebrow-text">Guestbook</span>
+        </div>
+        <h1 class="gb-title">Leave a note</h1>
+        <p class="gb-sub">
+          Say hello, share a thought, or just let me know you were here.
+        </p>
+      </header>
+
+      <section class="form-section">
+        {thanks && (
+          <p class="success-msg">Thanks for signing — your note is below.</p>
+        )}
+
+        <form method="POST" class="gb-form">
+          <div class="field-row">
+            <div class="field">
+              <label for="name" class="field-label">Name <span class="req">*</span></label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                class="field-input"
+                maxlength="100"
+                required
+                autocomplete="name"
+                placeholder="Your name"
+              />
+            </div>
+            <div class="field">
+              <label for="website" class="field-label">Website <span class="optional">(optional)</span></label>
+              <input
+                id="website"
+                name="website"
+                type="url"
+                class="field-input"
+                autocomplete="url"
+                placeholder="https://example.com"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="message" class="field-label">Message <span class="req">*</span></label>
+            <textarea
+              id="message"
+              name="message"
+              class="field-input field-textarea"
+              maxlength="600"
+              required
+              placeholder="Say something..."
+              rows="4"
+            ></textarea>
+          </div>
+
+          {formError && <p class="form-error">{formError}</p>}
+
+          <button type="submit" class="submit-btn">
+            <span>Sign the guestbook</span>
+            <span class="btn-arrow">→</span>
+          </button>
+        </form>
+      </section>
+
+      <section class="entries-section">
+        <div class="section-label">
+          <span class="label-line"></span>
+          <span class="label-text">{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</span>
+        </div>
+
+        {entries.length === 0 ? (
+          <p class="empty-state">No entries yet — be the first.</p>
+        ) : (
+          <ol class="entry-list">
+            {entries.map((entry) => (
+              <li class="entry">
+                <div class="entry-meta">
+                  <span class="entry-name">
+                    {entry.website
+                      ? <a href={entry.website} target="_blank" rel="noopener noreferrer" class="entry-link">{entry.name}</a>
+                      : entry.name
+                    }
+                  </span>
+                  <span class="entry-date">{formatDate(entry.created_at)}</span>
+                </div>
+                <p class="entry-message">{entry.message}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+    </div>
+  </div>
+</Base>
+
+<style>
+  .gb-page {
+    padding: 5rem 2rem 6rem;
+  }
+
+  .gb-inner {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  /* Header */
+  .gb-header { margin-bottom: 3.5rem; }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .eyebrow-line {
+    display: block;
+    width: 40px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .eyebrow-text {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .gb-title {
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    font-weight: 300;
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+
+  .gb-sub {
+    font-size: 1rem;
+    color: var(--text-muted);
+    max-width: 420px;
+    margin-bottom: 0;
+  }
+
+  /* Form */
+  .form-section {
+    margin-bottom: 4rem;
+    padding-bottom: 4rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .success-msg {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 0.7rem 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .gb-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .field-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .req { color: var(--accent); }
+  .optional { color: var(--text-faint); text-transform: none; letter-spacing: 0; }
+
+  .field-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    padding: 0.65rem 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+    -webkit-appearance: none;
+    border-radius: 0;
+  }
+
+  .field-input::placeholder { color: var(--text-faint); }
+
+  .field-input:focus { border-color: var(--accent); }
+
+  .field-textarea {
+    resize: vertical;
+    min-height: 110px;
+    line-height: 1.6;
+  }
+
+  .form-error {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--red);
+    letter-spacing: 0.04em;
+  }
+
+  .submit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 0.8rem 1.5rem;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .submit-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,169,110,0.04);
+  }
+
+  .btn-arrow { transition: transform 0.2s; }
+  .submit-btn:hover .btn-arrow { transform: translateX(4px); }
+
+  /* Entries */
+  .entries-section { padding-top: 0.5rem; }
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .label-line {
+    display: block;
+    width: 40px;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .label-text {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+
+  .empty-state {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-faint);
+    letter-spacing: 0.05em;
+  }
+
+  .entry-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .entry {
+    padding: 1.75rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .entry:last-child { border-bottom: 1px solid var(--border); }
+
+  .entry-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .entry-name {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  .entry-link {
+    color: var(--accent);
+    transition: opacity 0.2s;
+  }
+
+  .entry-link:hover { opacity: 0.7; }
+
+  .entry-date {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    color: var(--text-faint);
+  }
+
+  .entry-message {
+    font-size: 1rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+    margin-bottom: 0;
+    white-space: pre-wrap;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 560px) {
+    .field-row { grid-template-columns: 1fr; }
+    .gb-page { padding: 3.5rem 1.5rem 5rem; }
+  }
+</style>
