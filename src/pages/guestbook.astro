@@ -2,25 +2,32 @@
 export const prerender = false;
 import Base from '../layouts/Base.astro';
 import { getEntries, insertEntry } from '../lib/db';
+import { checkRateLimit } from '../lib/ratelimit';
 
 let formError = '';
 let submitted = false;
 
 if (Astro.request.method === 'POST') {
-  const data = await Astro.request.formData();
-  const name    = (data.get('name')    as string ?? '').trim();
-  const message = (data.get('message') as string ?? '').trim();
-  const website = (data.get('website') as string ?? '').trim();
-
-  if (!name || !message) {
-    formError = 'Name and message are required.';
-  } else if (name.length > 100) {
-    formError = 'Name must be under 100 characters.';
-  } else if (message.length > 600) {
-    formError = 'Message must be under 600 characters.';
+  const ip = Astro.clientAddress ?? 'unknown';
+  if (!checkRateLimit(ip)) {
+    formError = 'Too many submissions — please wait a few minutes.';
   } else {
-    insertEntry(name, message, website || undefined);
-    return Astro.redirect('/guestbook?thanks=1');
+    const data = await Astro.request.formData();
+    const name    = (data.get('name')    as string ?? '').trim();
+    const message = (data.get('message') as string ?? '').trim();
+    const rawUrl  = (data.get('website') as string ?? '').trim();
+    const website = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
+
+    if (!name || !message) {
+      formError = 'Name and message are required.';
+    } else if (name.length > 100) {
+      formError = 'Name must be under 100 characters.';
+    } else if (message.length > 600) {
+      formError = 'Message must be under 600 characters.';
+    } else {
+      insertEntry(name, message, website || undefined);
+      return Astro.redirect('/guestbook?thanks=1');
+    }
   }
 }
 
