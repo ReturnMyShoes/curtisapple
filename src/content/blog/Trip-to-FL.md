@@ -1,6 +1,6 @@
 ---
 title: Trip to FL
-date: 2026-06-11
+date: 2026-06-11T03:00:00
 tag: Essay
 excerpt: Trip to Florida
 ---

@@ -1,6 +1,6 @@
 ---
 title: Stay @ FL
-date: 2026-06-13
+date: 2026-06-13T02:58:00
 tag: Essay
 excerpt: Stay @ Florida
 ---
