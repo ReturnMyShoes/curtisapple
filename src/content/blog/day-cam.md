@@ -1,0 +1,10 @@
+---
+title: Day Cam
+date: 2026-07-21
+tag: Essay
+excerpt: Placeholder excerpt
+---
+
+<video controls width="100%">
+  <source src="/videos/day-cam-squirrel.mp4" type="video/mp4" />
+</video>
