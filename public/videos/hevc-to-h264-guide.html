@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEVC → H.264 · ffmpeg field guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1b1f27;
+    --panel: #232833;
+    --panel-2: #2a3040;
+    --line: #343b4d;
+    --text: #d8dde6;
+    --dim: #8a93a6;
+    --amber: #e8a33d;
+    --teal: #5fc6b8;
+    --rose: #e07a8b;
+    --violet: #a08de0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 96px; }
+
+  /* ---- hero ---- */
+  header { padding: 72px 0 48px; border-bottom: 1px solid var(--line); }
+  .eyebrow {
+    color: var(--dim); font-size: 12px; letter-spacing: 0.18em;
+    text-transform: uppercase; margin-bottom: 18px;
+  }
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(34px, 6vw, 56px);
+    font-weight: 700; line-height: 1.08; letter-spacing: -0.02em;
+  }
+  h1 .codec-out { color: var(--amber); }
+  h1 .codec-in { color: var(--dim); text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: var(--rose); }
+  .sub { color: var(--dim); margin-top: 18px; max-width: 56ch; }
+
+  /* ---- sections ---- */
+  section { padding-top: 56px; }
+  h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px; font-weight: 700; letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  .step-label { color: var(--teal); font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 8px; }
+  section > p { color: var(--dim); max-width: 62ch; margin-bottom: 20px; }
+  section > p strong { color: var(--text); font-weight: 600; }
+
+  /* ---- terminal blocks ---- */
+  .term {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px; border-bottom: 1px solid var(--line);
+    color: var(--dim); font-size: 12px;
+  }
+  .copy-btn {
+    background: none; border: 1px solid var(--line); border-radius: 5px;
+    color: var(--dim); font: inherit; padding: 3px 10px; cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .copy-btn:hover, .copy-btn:focus-visible { color: var(--amber); border-color: var(--amber); }
+  .copy-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  pre { padding: 18px 20px; overflow-x: auto; font-size: 14px; line-height: 1.8; }
+  pre .p { color: var(--dim); }        /* prompt */
+  pre .cmd { color: var(--text); font-weight: 600; }
+
+  /* ---- annotated flags: the signature ---- */
+  .flag { border-radius: 4px; padding: 1px 4px; cursor: default; transition: background .15s; }
+  .f-amber  { color: var(--amber); }
+  .f-teal   { color: var(--teal); }
+  .f-rose   { color: var(--rose); }
+  .f-violet { color: var(--violet); }
+  .legend { list-style: none; margin-top: 14px; }
+  .legend li {
+    display: grid; grid-template-columns: 200px 1fr; gap: 16px;
+    padding: 10px 4px; border-top: 1px dashed var(--line);
+    transition: background .15s;
+  }
+  .legend li:first-child { border-top: none; }
+  .legend code { font-weight: 600; white-space: nowrap; }
+  .legend .desc { color: var(--dim); }
+  .legend li.lit, .flag.lit { background: var(--panel-2); }
+  .l-amber code  { color: var(--amber); }
+  .l-teal code   { color: var(--teal); }
+  .l-rose code   { color: var(--rose); }
+  .l-violet code { color: var(--violet); }
+
+  /* ---- crf table ---- */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 400; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+  td:first-child { color: var(--amber); font-weight: 600; }
+  tr.mark td { background: var(--panel); }
+  .note { color: var(--dim); font-size: 13px; margin-top: 12px; }
+  .note em { color: var(--teal); font-style: normal; }
+
+  /* ---- nvenc callout ---- */
+  .gpu {
+    border-left: 3px solid var(--violet);
+    background: var(--panel);
+    border-radius: 0 8px 8px 0;
+    padding: 18px 22px; margin-top: 20px;
+    color: var(--dim); font-size: 14px;
+  }
+  .gpu strong { color: var(--violet); }
+
+  @media (max-width: 620px) {
+    .legend li { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">ffmpeg field guide · one job, done right</div>
+  <h1><span class="codec-in">HEVC</span> → <span class="codec-out">H.264</span></h1>
+  <p class="sub">HEVC (H.265) makes small files but plenty of players still choke on it. H.264 plays everywhere. Here's the whole workflow: identify, convert, and the GPU shortcut.</p>
+</header>
+
+<section>
+  <div class="step-label">Step 1 · Identify</div>
+  <h2>Check what you're actually holding</h2>
+  <p>Before converting anything, confirm the codec. This prints just the video codec name and nothing else.</p>
+  <div class="term">
+    <div class="term-bar"><span>probe</span><button class="copy-btn" data-copy="ffprobe -v error -select_streams v -show_entries stream=codec_name -of csv=p=0 input.mp4">copy</button></div>
+    <pre><span class="p">$</span> <span class="cmd">ffprobe -v error -select_streams v -show_entries stream=codec_name -of csv=p=0 input.mp4</span>
+<span class="p">hevc</span></pre>
+  </div>
+  <p class="note">If it says <em>hevc</em>, keep going. If it already says <em>h264</em>, you're done before you started.</p>
+</section>
+
+<section>
+  <div class="step-label">Step 2 · Convert</div>
+  <h2>The conversion command</h2>
+  <p>Hover any flag to see what it does — each color below maps to a piece of the command.</p>
+  <div class="term">
+    <div class="term-bar"><span>transcode · cpu (libx264)</span><button class="copy-btn" data-copy="ffmpeg -i input.mp4 -c:v libx264 -crf 20 -pix_fmt yuv420p -c:a copy -movflags +faststart output-h264.mp4">copy</button></div>
+    <pre><span class="p">$</span> <span class="cmd">ffmpeg -i input.mp4</span> <span class="flag f-amber" data-k="codec">-c:v libx264</span> <span class="flag f-teal" data-k="crf">-crf 20</span> <span class="flag f-rose" data-k="pix">-pix_fmt yuv420p</span> <span class="flag f-violet" data-k="audio">-c:a copy</span> <span class="flag f-teal" data-k="fast">-movflags +faststart</span> <span class="cmd">output-h264.mp4</span></pre>
+  </div>
+  <ul class="legend">
+    <li class="l-amber" data-k="codec"><code>-c:v libx264</code><span class="desc">Encode the video stream with the H.264 encoder. This is the flag that does the actual job.</span></li>
+    <li class="l-teal" data-k="crf"><code>-crf 20</code><span class="desc">Quality dial. Lower = better and bigger. See the table below.</span></li>
+    <li class="l-rose" data-k="pix"><code>-pix_fmt yuv420p</code><span class="desc">Pixel format every player and browser understands. Skip it and some players show a black screen.</span></li>
+    <li class="l-violet" data-k="audio"><code>-c:a copy</code><span class="desc">Pass audio through untouched — no re-encode, no quality loss, no wasted time.</span></li>
+    <li class="l-teal" data-k="fast"><code>-movflags +faststart</code><span class="desc">Puts the metadata at the front of the file so playback starts immediately when streamed.</span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="step-label">Reference · Quality</div>
+  <h2>Picking a CRF value</h2>
+  <table>
+    <thead><tr><th>crf</th><th>What you get</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td>18</td><td>Visually lossless</td><td>Archiving, editing masters</td></tr>
+      <tr class="mark"><td>20</td><td>Near-identical to source</td><td>The safe everyday choice</td></tr>
+      <tr><td>23</td><td>ffmpeg's default, still good</td><td>General sharing</td></tr>
+      <tr><td>26+</td><td>Visible compression</td><td>Squeezing size for upload caps</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Expect the file to <em>grow</em> versus the HEVC original — H.264 needs more bits for the same quality. That's the price of universal playback.</p>
+</section>
+
+<section>
+  <div class="step-label">Step 2, faster · GPU</div>
+  <h2>NVENC on the 4090</h2>
+  <p>Same result, hardware-accelerated. Hundreds of fps instead of tens.</p>
+  <div class="term">
+    <div class="term-bar"><span>transcode · gpu (nvenc)</span><button class="copy-btn" data-copy="ffmpeg -i input.mp4 -c:v h264_nvenc -preset p5 -cq 23 -pix_fmt yuv420p -c:a copy -movflags +faststart output.mp4">copy</button></div>
+    <pre><span class="p">$</span> <span class="cmd">ffmpeg -i input.mp4</span> <span class="flag f-amber">-c:v h264_nvenc</span> <span class="flag f-teal">-preset p5</span> <span class="flag f-teal">-cq 23</span> <span class="flag f-rose">-pix_fmt yuv420p</span> <span class="flag f-violet">-c:a copy</span> <span class="flag f-teal">-movflags +faststart</span> <span class="cmd">output.mp4</span></pre>
+  </div>
+  <div class="gpu">
+    <strong>Tradeoff:</strong> NVENC is slightly less efficient per bit than libx264 — marginally larger files at the same quality. For camera footage or anything bulk, that's irrelevant and the speed wins. <code>-cq</code> is NVENC's quality dial (like CRF); <code>p1</code>–<code>p7</code> presets trade speed for quality, with <code>p5</code> a good middle. Repo ffmpeg on CachyOS ships with NVENC enabled as long as the NVIDIA driver is installed.
+  </div>
+</section>
+
+</div>
+<script>
+  // hover-link flags to their legend entries
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const key = el.dataset.k;
+    el.addEventListener('mouseenter', () => {
+      document.querySelectorAll(`[data-k="${key}"]`).forEach(m => m.classList.add('lit'));
+    });
+    el.addEventListener('mouseleave', () => {
+      document.querySelectorAll(`[data-k="${key}"]`).forEach(m => m.classList.remove('lit'));
+    });
+  });
+  // copy buttons
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy);
+        const old = btn.textContent;
+        btn.textContent = 'copied';
+        setTimeout(() => btn.textContent = old, 1200);
+      } catch (e) {
+        btn.textContent = 'ctrl+c it';
+      }
+    });
+  });
+</script>
+</body>
+</html>
