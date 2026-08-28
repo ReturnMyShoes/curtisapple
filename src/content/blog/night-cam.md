@@ -10,11 +10,11 @@ excerpt: Placeholder excerpt
 </video>
 
 <video controls width="100%">
-  <source src="/videos/night-cam-1.mp4" type="video/mp4" />
+  <source src="/videos/night-cam-2.mp4" type="video/mp4" />
 </video>
 
 <video controls width="100%">
-  <source src="/videos/night-cam-2.mp4" type="video/mp4" />
+  <source src="/videos/night-cam-1.mp4" type="video/mp4" />
 </video>
 
 <video controls width="100%">
