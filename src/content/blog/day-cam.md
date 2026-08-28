@@ -1,6 +1,6 @@
 ---
 title: Day Cam
-date: 2026-07-21
+date: 2026-08-28
 tag: Essay
 excerpt: Placeholder excerpt
 ---
