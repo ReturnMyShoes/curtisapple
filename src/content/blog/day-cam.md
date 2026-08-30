@@ -15,9 +15,9 @@ excerpt: Placeholder excerpt
 </video>
 
 <video controls preload="metadata" width="100%">
-  <source src="/media/day-cam-squirrel.mp4" type="video/mp4" />
+  <source src="/media/day-cam-squirrel2.mp4" type="video/mp4" />
 </video>
 
 <video controls preload="metadata" width="100%">
-  <source src="/media/day-cam-squirrel2.mp4" type="video/mp4" />
+  <source src="/media/day-cam-squirrel.mp4" type="video/mp4" />
 </video>
