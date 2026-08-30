@@ -5,10 +5,11 @@ tag: Essay
 excerpt: Placeholder excerpt
 ---
 
-<video controls width="100%">
-  <source src="/videos/day-cam-squirrel2.mp4" type="video/mp4" />
+
+<video controls preload="metadata" width="100%">
+  <source src="/media/day-cam-squirrel.mp4" type="video/mp4" />
 </video>
 
-<video controls width="100%">
-  <source src="/videos/day-cam-squirrel.mp4" type="video/mp4" />
+<video controls preload="metadata" width="100%">
+  <source src="/media/day-cam-squirrel2.mp4" type="video/mp4" />
 </video>
