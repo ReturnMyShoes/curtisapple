@@ -7,7 +7,7 @@ excerpt: Placeholder excerpt
 
 
 <video controls preload="metadata" width="100%">
-  <source src="/media/day-cam-bluejay.mp4" type="video/mp4" />
+  <source src="/media/bluejay.mp4" type="video/mp4" />
 </video>
 
 <video controls preload="metadata" width="100%">

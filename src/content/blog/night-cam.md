@@ -13,7 +13,7 @@ excerpt: Placeholder excerpt
 </video>
 
 <video controls preload="metadata" width="100%">
-  <source src="/media/night-cam-2.mp4.mp4" type="video/mp4" />
+  <source src="/media/night-cam-2.mp4" type="video/mp4" />
 </video>
 
 <video controls preload="metadata" width="100%">
