@@ -1,6 +1,6 @@
 ---
 title: Night Cam
-date: 2026-09-17  
+date: 2026-10-08  
 tag: Essay
 excerpt: Placeholder excerpt
 ---
