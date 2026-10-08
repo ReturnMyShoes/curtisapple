@@ -18,7 +18,7 @@ excerpt: Placeholder excerpt
 
 <video controls preload="metadata" playsinline
        width="2688" height="1520" style="max-width:100%;height:auto">
-  <source src="/media/cams/night-cam-rat4.mp4" type="video/mp4" />
+  <source src="/media/cams/night-cam-rat3.mp4" type="video/mp4" />
 </video>
 
 
