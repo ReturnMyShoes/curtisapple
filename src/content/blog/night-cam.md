@@ -1,11 +1,25 @@
 ---
 title: Night Cam
-date: 2026-09-17
+date: 2026-09-17  
 tag: Essay
 excerpt: Placeholder excerpt
 ---
 
+<video controls preload="metadata" playsinline
+       width="2688" height="1520" style="max-width:100%;height:auto">
+  <source src="/media/cams/night-cam-cat2.mp4" type="video/mp4" />
+</video>
 
+
+<video controls preload="metadata" playsinline
+       width="2688" height="1520" style="max-width:100%;height:auto">
+  <source src="/media/cams/night-cam-kitty.mp4" type="video/mp4" />
+</video>
+
+<video controls preload="metadata" playsinline
+       width="2688" height="1520" style="max-width:100%;height:auto">
+  <source src="/media/cams/night-cam-rat4.mp4" type="video/mp4" />
+</video>
 
 
 <video controls preload="metadata" playsinline
