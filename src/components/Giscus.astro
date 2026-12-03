@@ -1,0 +1,60 @@
+---
+import { giscus, giscusConfigured } from '../data/giscus';
+---
+
+<div id="giscus-wrap" class="giscus-wrap">
+  {giscusConfigured ? null : (
+    <p class="giscus-todo">Comments are not set up yet (fill in src/data/giscus.ts).</p>
+  )}
+</div>
+
+<script
+  is:inline
+  define:vars={{ giscus, giscusConfigured }}
+>
+  (function () {
+    if (!giscusConfigured) return;
+    function currentTheme() {
+      return document.documentElement.getAttribute('data-theme') === 'light'
+        ? giscus.themeLight
+        : giscus.themeDark;
+    }
+    var s = document.createElement('script');
+    s.src = 'https://giscus.app/client.js';
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.setAttribute('data-repo', giscus.repo);
+    s.setAttribute('data-repo-id', giscus.repoId);
+    s.setAttribute('data-category', giscus.category);
+    s.setAttribute('data-category-id', giscus.categoryId);
+    s.setAttribute('data-mapping', giscus.mapping);
+    s.setAttribute('data-strict', giscus.strict);
+    s.setAttribute('data-reactions-enabled', giscus.reactionsEnabled);
+    s.setAttribute('data-input-position', giscus.inputPosition);
+    s.setAttribute('data-theme', currentTheme());
+    s.setAttribute('data-lang', giscus.lang);
+    s.setAttribute('data-loading', giscus.loading);
+    document.getElementById('giscus-wrap').appendChild(s);
+
+    // Keep Giscus in sync when the nav toggle flips data-theme.
+    new MutationObserver(function () {
+      var frame = document.querySelector('iframe.giscus-frame');
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage(
+          { giscus: { setConfig: { theme: currentTheme() } } },
+          'https://giscus.app'
+        );
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  })();
+</script>
+
+<style>
+  .giscus-wrap { min-height: 120px; }
+  .giscus-todo {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    color: var(--text-faint);
+  }
+</style>

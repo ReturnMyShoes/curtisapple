@@ -1,42 +1,21 @@
 ---
-export const prerender = false;
 import Base from '../layouts/Base.astro';
-import { getEntries, insertEntry } from '../lib/db';
-import { checkRateLimit } from '../lib/ratelimit';
+import Giscus from '../components/Giscus.astro';
+import archive from '../data/guestbook-archive.json';
 
-let formError = '';
-let submitted = false;
-
-if (Astro.request.method === 'POST') {
-  const ip = Astro.clientAddress ?? 'unknown';
-  if (!checkRateLimit(ip)) {
-    formError = 'Too many submissions — please wait a few minutes.';
-  } else {
-    const data = await Astro.request.formData();
-    const name    = (data.get('name')    as string ?? '').trim();
-    const message = (data.get('message') as string ?? '').trim();
-    const rawUrl  = (data.get('website') as string ?? '').trim();
-    const website = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
-
-    if (!name || !message) {
-      formError = 'Name and message are required.';
-    } else if (name.length > 100) {
-      formError = 'Name must be under 100 characters.';
-    } else if (message.length > 600) {
-      formError = 'Message must be under 600 characters.';
-    } else {
-      insertEntry(name, message, website || undefined);
-      return Astro.redirect('/guestbook?thanks=1');
-    }
-  }
+interface ArchivedEntry {
+  name: string;
+  message: string;
+  date: string;
+  website?: string | null;
 }
 
-const thanks = Astro.url.searchParams.get('thanks') === '1';
-const entries = getEntries();
+const entries = (archive as ArchivedEntry[]).slice().sort((a, b) => b.date.localeCompare(a.date));
 
 function formatDate(iso: string) {
-  return new Date(iso + 'Z').toLocaleDateString('en-US', {
-    year: 'numeric', month: 'long', day: 'numeric',
+  const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z');
+  return d.toLocaleDateString('en-US', {
+    year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
   });
 }
 ---
@@ -53,73 +32,21 @@ function formatDate(iso: string) {
         <h1 class="gb-title">Leave a note</h1>
         <p class="gb-sub">
           Say hello, share a thought, or just let me know you were here.
+          Comments use GitHub — sign in with a free GitHub account to post.
         </p>
       </header>
 
       <section class="form-section">
-        {thanks && (
-          <p class="success-msg">Thanks for signing — your note is below.</p>
-        )}
-
-        <form method="POST" class="gb-form">
-          <div class="field-row">
-            <div class="field">
-              <label for="name" class="field-label">Name <span class="req">*</span></label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                class="field-input"
-                maxlength="100"
-                required
-                autocomplete="name"
-                placeholder="Your name"
-              />
-            </div>
-            <div class="field">
-              <label for="website" class="field-label">Website <span class="optional">(optional)</span></label>
-              <input
-                id="website"
-                name="website"
-                type="url"
-                class="field-input"
-                autocomplete="url"
-                placeholder="https://example.com"
-              />
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="message" class="field-label">Message <span class="req">*</span></label>
-            <textarea
-              id="message"
-              name="message"
-              class="field-input field-textarea"
-              maxlength="600"
-              required
-              placeholder="Say something..."
-              rows="4"
-            ></textarea>
-          </div>
-
-          {formError && <p class="form-error">{formError}</p>}
-
-          <button type="submit" class="submit-btn">
-            <span>Sign the guestbook</span>
-            <span class="btn-arrow">→</span>
-          </button>
-        </form>
+        <Giscus />
       </section>
 
-      <section class="entries-section">
-        <div class="section-label">
-          <span class="label-line"></span>
-          <span class="label-text">{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</span>
-        </div>
+      {entries.length > 0 && (
+        <section class="entries-section">
+          <div class="section-label">
+            <span class="label-line"></span>
+            <span class="label-text">Earlier entries · {entries.length}</span>
+          </div>
 
-        {entries.length === 0 ? (
-          <p class="empty-state">No entries yet — be the first.</p>
-        ) : (
           <ol class="entry-list">
             {entries.map((entry) => (
               <li class="entry">
@@ -130,14 +57,14 @@ function formatDate(iso: string) {
                       : entry.name
                     }
                   </span>
-                  <span class="entry-date">{formatDate(entry.created_at)}</span>
+                  <span class="entry-date">{formatDate(entry.date)}</span>
                 </div>
                 <p class="entry-message">{entry.message}</p>
               </li>
             ))}
           </ol>
-        )}
-      </section>
+        </section>
+      )}
 
     </div>
   </div>
@@ -200,101 +127,19 @@ function formatDate(iso: string) {
     border-bottom: 1px solid var(--border);
   }
 
-  .success-msg {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    color: var(--accent);
-    border: 1px solid var(--accent);
-    padding: 0.7rem 1rem;
-    margin-bottom: 2rem;
-  }
 
-  .gb-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
 
-  .field-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-  }
 
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
 
-  .field-label {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
 
-  .req { color: var(--accent); }
-  .optional { color: var(--text-faint); text-transform: none; letter-spacing: 0; }
 
-  .field-input {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-family: var(--font-display);
-    font-size: 1rem;
-    padding: 0.65rem 0.85rem;
-    outline: none;
-    transition: border-color 0.2s;
-    width: 100%;
-    -webkit-appearance: none;
-    border-radius: 0;
-  }
 
-  .field-input::placeholder { color: var(--text-faint); }
 
-  .field-input:focus { border-color: var(--accent); }
 
-  .field-textarea {
-    resize: vertical;
-    min-height: 110px;
-    line-height: 1.6;
-  }
 
-  .form-error {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--red);
-    letter-spacing: 0.04em;
-  }
 
-  .submit-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    align-self: flex-start;
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text);
-    background: none;
-    border: 1px solid var(--border);
-    padding: 0.8rem 1.5rem;
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s, background 0.2s;
-  }
 
-  .submit-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: rgba(200,169,110,0.04);
-  }
 
-  .btn-arrow { transition: transform 0.2s; }
-  .submit-btn:hover .btn-arrow { transform: translateX(4px); }
 
   /* Entries */
   .entries-section { padding-top: 0.5rem; }
@@ -384,7 +229,6 @@ function formatDate(iso: string) {
   }
 
   @media (max-width: 560px) {
-    .field-row { grid-template-columns: 1fr; }
-    .gb-page { padding: 3.5rem 1.5rem 5rem; }
+      .gb-page { padding: 3.5rem 1.5rem 5rem; }
   }
 </style>

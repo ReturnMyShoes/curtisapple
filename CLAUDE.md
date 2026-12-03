@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-The Astro source for curtisapple.com — a personal writing site (essays/fiction blog + guestbook). Server-rendered via `@astrojs/node` in standalone mode (not static output), because the guestbook page needs POST handling and SQLite reads/writes at request time.
+The Astro source for curtisapple.com — a personal writing site (essays/fiction blog + guestbook). Fully static (`output: 'static'`) and deployed to GitHub Pages at curtisapple.com. The guestbook uses Giscus (GitHub Discussions) plus a static archive of old entries.
 
 ## Commands
 
@@ -19,17 +19,15 @@ There is no test suite or lint script configured. `playwright` is a devDependenc
 
 ## Architecture
 
-**Rendering mode**: the site is *not* fully static. `astro.config.mjs` sets the `node` adapter in `standalone` mode, and `src/pages/guestbook.astro` sets `export const prerender = false` so it runs per-request (needed for form POST + live DB reads). Every other page prerenders normally.
+**Rendering mode**: fully static. `astro.config.mjs` sets `output: 'static'` and `site`. Deploys via `.github/workflows/deploy.yml` on push to `main`; `public/CNAME` holds the custom domain.
 
 **Content collections**: blog posts are Markdown files in `src/content/blog/`, loaded via the `glob` loader and validated by the zod schema in `src/content.config.ts` (`title`, `date`, `tag?`, `excerpt?`, `draft?`). `src/pages/writing/[slug].astro` generates one static route per post via `getStaticPaths`/`getCollection('blog')`; `src/pages/writing.astro` lists them grouped by year. Post rendering goes through `src/layouts/Post.astro`, which owns the `.prose` typography styles applied to rendered Markdown content — most Markdown styling should be added there, not duplicated per-page. `src/content/blog/template` is a frontmatter-only template file for starting new posts, not a real post.
 
-**Guestbook**: `src/lib/db.ts` opens a `better-sqlite3` connection (`guestbook.db` at the repo root by default, override via `DB_PATH` env var) and creates the `guestbook` table on module load if missing. `src/lib/ratelimit.ts` is an in-memory (non-persistent) rate limiter keyed by IP, 3 submissions per 10-minute window — since it's in-memory, it resets on server restart and won't work correctly across multiple server instances. `src/pages/guestbook.astro` does form validation, rate-limiting, and DB writes inline in the frontmatter script, then redirects on success (`/guestbook?thanks=1`) to avoid re-POST on refresh.
+**Guestbook**: `src/pages/guestbook.astro` embeds `src/components/Giscus.astro`, configured in `src/data/giscus.ts` (repo/category IDs). Old entries live in `src/data/guestbook-archive.json` (name, message, date, website only) and render as "Earlier entries".
 
 **Layout hierarchy**: `src/layouts/Base.astro` is the real shared shell (imports `global.css`, renders `Nav` + `Footer`, sets page title/description, and inlines a pre-hydration script that reads `localStorage.theme` to avoid a dark/light flash). `src/layouts/Layout.astro` is the original unmodified Astro starter-kit layout and is unused by any page — don't extend it. `src/layouts/Post.astro` wraps `Base` and adds the article header/prose/footer chrome specifically for blog posts.
 
 **Theming**: CSS custom properties are defined in `src/styles/global.css` under `:root` (dark, default) and overridden under `[data-theme="light"]`. `Nav.astro` has the toggle button and a small inline script that flips `data-theme` and persists the choice to `localStorage`; `Base.astro`'s inline `<script>` in `<head>` reads that value before paint. When touching colors, edit the CSS variables rather than hardcoding values in component `<style>` blocks.
-
-**Security**: `astro.config.mjs` restricts `security.allowedDomains` to `curtisapple.com` — expect local dev/preview under a different host to be affected by this if it ever causes issues.
 
 ## Notes on repo quirks
 
