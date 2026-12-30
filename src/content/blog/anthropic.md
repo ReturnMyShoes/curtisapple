@@ -1,6 +1,6 @@
 ---
-title: Anthropic is Evil
-date: 2026-12-29T22:53:00
+title: Anthropic
+date: 2026-12-29T23:18:00
 tag: Essay
 excerpt: Anthropic is Evil
 ---
